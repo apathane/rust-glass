@@ -21,7 +21,9 @@ use bytemuck::{Pod, Zeroable};
 use crate::paint::{Cmd, DrawData, GShapeInst, GlassInst, ImageId, MaskInst, ShapeInst};
 use crate::text::{ATLAS_SIZE, SPRITE_ATLAS_SIZE, TextEngine};
 
-const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgb10a2Unorm;
+// Float with real alpha: hosts with transparent surfaces (layer shell) need
+// smooth edges, which 2-bit alpha cannot give.
+const SCENE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const MIPS: u32 = 6;
 const PAD: u32 = 32;
 const MAX_PROBES: u64 = 512;
@@ -925,12 +927,8 @@ impl Renderer {
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
                         blend,
-                        // The scene keeps no alpha; the half target needs it.
-                        write_mask: if format == HALF_FORMAT {
-                            wgpu::ColorWrites::ALL
-                        } else {
-                            wgpu::ColorWrites::COLOR
-                        },
+                        // Alpha is kept so the surface can be transparent.
+                        write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),
                 multiview_mask: None,
@@ -1888,7 +1886,7 @@ impl Renderer {
             }
             let load = if pi == 0 && whole {
                 let c = data.clear;
-                wgpu::LoadOp::Clear(wgpu::Color { r: c[0] as f64, g: c[1] as f64, b: c[2] as f64, a: 1.0 })
+                wgpu::LoadOp::Clear(wgpu::Color { r: c[0] as f64, g: c[1] as f64, b: c[2] as f64, a: c[3] as f64 })
             } else {
                 wgpu::LoadOp::Load
             };
@@ -1975,7 +1973,7 @@ impl Renderer {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                         store: wgpu::StoreOp::Store,
                     },
                 })],

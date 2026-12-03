@@ -43,6 +43,7 @@ pub mod context;
 pub mod geometry;
 pub(crate) mod gpu;
 pub mod headless;
+pub mod host;
 pub mod icon;
 pub mod input;
 pub mod material;
