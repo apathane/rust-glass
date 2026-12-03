@@ -811,15 +811,15 @@ impl Context {
 
     // ----- input -----
 
-    /// Registers `rect` on `layer` for input and returns what happened to it.
-    /// Parts outside `clip` do not react. Only the topmost widget under the
-    /// pointer is hovered.
     /// The visible rectangles of everything that took input last frame, in
     /// points. Hosts that let clicks through (layer shell) take input only here.
     pub fn hit_rects(&self) -> impl Iterator<Item = Rect> + '_ {
         self.hits.iter().map(|h| h.rect)
     }
 
+    /// Registers `rect` on `layer` for input and returns what happened to it.
+    /// Parts outside `clip` do not react. Only the topmost widget under the
+    /// pointer is hovered.
     pub fn interact(&mut self, id: Id, rect: Rect, clip: Rect, layer: usize, sense: Sense) -> Response {
         if self.hidden > 0 {
             return Response::idle(id, rect, None);

@@ -752,6 +752,7 @@ pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     shape_pipe: wgpu::RenderPipeline,
+    clear_pipe: wgpu::RenderPipeline,
     glass_pipe: wgpu::RenderPipeline,
     half_pipe: wgpu::RenderPipeline,
     blur_pipe: wgpu::RenderPipeline,
@@ -946,6 +947,18 @@ impl Renderer {
             Some(premultiplied),
             &[],
         );
+        // The partial clear replaces what is there, so a transparent clear
+        // color erases instead of blending over the last frame.
+        let clear_pipe = pipe(
+            "clear",
+            &pipe_layout(&[Some(&shape_layout), Some(&atlas_layout), Some(&image_layout)]),
+            &shape_mod,
+            ("vs", "fs"),
+            TriangleStrip,
+            SCENE_FORMAT,
+            None,
+            &[],
+        );
         let glass_pl = pipe_layout(&[Some(&glass_layout), Some(&backdrop_layout)]);
         let glass_pipe = pipe(
             "glass",
@@ -1054,6 +1067,7 @@ impl Renderer {
             device,
             queue,
             shape_pipe,
+            clear_pipe,
             glass_pipe,
             half_pipe,
             blur_pipe,
@@ -1607,8 +1621,8 @@ impl Renderer {
             plan.shapes.push(ShapeInst {
                 rect: [r.x0, r.y0, r.x1, r.y1],
                 uv: [0.0; 4],
-                color: [c[0], c[1], c[2], 1.0],
-                color2: [c[0], c[1], c[2], 1.0],
+                color: c,
+                color2: c,
                 radius: [0.0; 2],
                 stroke: 0.0,
                 soft: 0.0,
@@ -1913,8 +1927,7 @@ impl Renderer {
             if let (0, Some(c)) = (pi, clear)
                 && let Some((_, g)) = self.images.get(&0)
             {
-                mode = 1;
-                rp.set_pipeline(&self.shape_pipe);
+                rp.set_pipeline(&self.clear_pipe);
                 rp.set_bind_group(0, &self.shape_group, &[]);
                 rp.set_bind_group(1, &self.atlas_group, &[]);
                 rp.set_bind_group(2, g, &[]);
