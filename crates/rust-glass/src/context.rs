@@ -272,6 +272,11 @@ pub struct Context {
     pub pixels_per_point: f32,
     /// Color behind everything.
     pub clear_color: Color,
+    /// For hosts with transparent surfaces: a picture of what is behind the
+    /// surface (wallpaper, windows), exactly the surface's size in pixels.
+    /// Glass refracts it; where nothing is drawn it is taken back out, so the
+    /// real desktop shows. Frames with an underlay are drawn in full.
+    pub underlay: Option<ImageId>,
     /// How far glass may be simplified to keep up with the display. Windows
     /// start with [`Quality::Auto`](crate::Quality::Auto), which steps down
     /// only on a GPU that cannot keep up.
@@ -365,6 +370,7 @@ impl Context {
             screen: Rect::default(),
             pixels_per_point: 1.0,
             clear_color: Color::gray(0.85),
+            underlay: None,
             quality: crate::Quality::Auto,
             cursor: Cursor::Default,
             host_commands: Vec::new(),
@@ -557,6 +563,7 @@ impl Context {
         let a = self.light.value;
         let d = &mut self.paint.data;
         d.clear = self.clear_color.to_array();
+        d.underlay = self.underlay.map(|i| i.0);
         d.light = [a.sin(), -a.cos()];
         d.time = self.time as f32;
         d.ppp = self.pixels_per_point;

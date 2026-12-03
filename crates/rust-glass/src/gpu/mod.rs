@@ -753,6 +753,8 @@ pub struct Renderer {
     queue: wgpu::Queue,
     shape_pipe: wgpu::RenderPipeline,
     clear_pipe: wgpu::RenderPipeline,
+    underlay_pipe: wgpu::RenderPipeline,
+    unlay_pipe: wgpu::RenderPipeline,
     glass_pipe: wgpu::RenderPipeline,
     half_pipe: wgpu::RenderPipeline,
     blur_pipe: wgpu::RenderPipeline,
@@ -959,6 +961,23 @@ impl Renderer {
             None,
             &[],
         );
+        let under_mod = module("underlay", include_str!("underlay.wgsl").into());
+        let under_pl = pipe_layout(&[Some(&image_layout)]);
+        let underlay_pipe = pipe("underlay", &under_pl, &under_mod, ("vs", "fs"), TriangleList, SCENE_FORMAT, None, &[]);
+        // dst.rgb - src.rgb * (1 - dst.a); alpha untouched.
+        let unlay = wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::OneMinusDstAlpha,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::ReverseSubtract,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::Zero,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::Add,
+            },
+        };
+        let unlay_pipe = pipe("unlay", &under_pl, &under_mod, ("vs", "fs"), TriangleList, output, Some(unlay), &[]);
         let glass_pl = pipe_layout(&[Some(&glass_layout), Some(&backdrop_layout)]);
         let glass_pipe = pipe(
             "glass",
@@ -1068,6 +1087,8 @@ impl Renderer {
             queue,
             shape_pipe,
             clear_pipe,
+            underlay_pipe,
+            unlay_pipe,
             glass_pipe,
             half_pipe,
             blur_pipe,
@@ -1601,7 +1622,8 @@ impl Renderer {
                 self.ensure_level(pi);
             }
         }
-        if self.full_redraw {
+        // shortcut: an underlay redraws the whole frame (it is under everything); redraw only the damage if notch frames get costly.
+        if self.full_redraw || data.underlay.is_some() {
             self.damage.valid = false;
         }
         let area = match self.damage.find(data, &plan, screen) {
@@ -1924,6 +1946,13 @@ impl Renderer {
             });
             rp.set_scissor_rect(scissor.0, scissor.1, scissor.2, scissor.3);
             let mut mode = 0;
+            if pi == 0
+                && let Some(g) = data.underlay.and_then(|id| self.images.get(&id))
+            {
+                rp.set_pipeline(&self.underlay_pipe);
+                rp.set_bind_group(0, &g.1, &[]);
+                rp.draw(0..3, 0..1);
+            }
             if let (0, Some(c)) = (pi, clear)
                 && let Some((_, g)) = self.images.get(&0)
             {
@@ -2001,6 +2030,11 @@ impl Renderer {
             rp.set_pipeline(&self.present_pipe);
             rp.set_bind_group(0, &t.present_group, &[]);
             rp.draw(0..3, 0..1);
+            if let Some(g) = data.underlay.and_then(|id| self.images.get(&id)) {
+                rp.set_pipeline(&self.unlay_pipe);
+                rp.set_bind_group(0, &g.1, &[]);
+                rp.draw(0..3, 0..1);
+            }
         }
 
         if let Some(tm) = time_this {

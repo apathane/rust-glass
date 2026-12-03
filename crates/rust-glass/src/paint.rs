@@ -133,6 +133,8 @@ pub(crate) struct DrawData {
     /// Keys of measured elements, in probe order.
     pub probes: Vec<(u64, [f32; 4])>,
     pub clear: [f32; 4],
+    /// Image the host shows behind a transparent surface; see `Context::underlay`.
+    pub underlay: Option<u32>,
     pub light: [f32; 2],
     pub time: f32,
     pub ppp: f32,
