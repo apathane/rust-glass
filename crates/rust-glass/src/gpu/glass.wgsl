@@ -412,7 +412,7 @@ fn shade(g: Glass, p: vec2f) -> vec4f {
         }
 
         let fade = smoothstep(0.0, 0.25, op);
-        let a = cov * fade;
+        let a = cov * fade * select(1.0, G.see_through, G.see_through > 0.0);
         out = vec4f(clamp(c, vec3f(0.0), vec3f(1.0)) * a, a) + under * (1.0 - a);
     }
 

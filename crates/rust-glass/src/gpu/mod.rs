@@ -102,7 +102,9 @@ struct Globals {
     ppp: f32,
     /// The quality step: 0 full, 1 reduced, 2 low.
     quality: f32,
-    pad: [f32; 3],
+    /// Glass alpha over a compositor blur; 0 for opaque glass.
+    see_through: f32,
+    pad: [f32; 2],
 }
 
 /// How far the renderer may simplify glass to keep up with the display.
@@ -1767,7 +1769,8 @@ impl Renderer {
                 time: data.time,
                 ppp: data.ppp,
                 quality: self.quality_step() as f32,
-                pad: [0.0; 3],
+                see_through: data.see_through,
+                pad: [0.0; 2],
             }),
         );
         let n_probes = probe_list.len();

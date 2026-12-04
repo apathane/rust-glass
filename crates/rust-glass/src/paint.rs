@@ -135,6 +135,7 @@ pub(crate) struct DrawData {
     pub clear: [f32; 4],
     /// Image the host shows behind a transparent surface; see `Context::underlay`.
     pub underlay: Option<u32>,
+    pub see_through: f32,
     pub light: [f32; 2],
     pub time: f32,
     pub ppp: f32,

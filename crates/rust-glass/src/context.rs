@@ -277,6 +277,9 @@ pub struct Context {
     /// Glass refracts it; where nothing is drawn it is taken back out, so the
     /// real desktop shows. Frames with an underlay are drawn in full.
     pub underlay: Option<ImageId>,
+    /// 0: glass is opaque (it refracts what this surface drew). Above 0: glass
+    /// keeps this alpha, for a compositor that blurs the live screen behind it.
+    pub see_through: f32,
     /// How far glass may be simplified to keep up with the display. Windows
     /// start with [`Quality::Auto`](crate::Quality::Auto), which steps down
     /// only on a GPU that cannot keep up.
@@ -371,6 +374,7 @@ impl Context {
             pixels_per_point: 1.0,
             clear_color: Color::gray(0.85),
             underlay: None,
+            see_through: 0.0,
             quality: crate::Quality::Auto,
             cursor: Cursor::Default,
             host_commands: Vec::new(),
@@ -564,6 +568,7 @@ impl Context {
         let d = &mut self.paint.data;
         d.clear = self.clear_color.to_array();
         d.underlay = self.underlay.map(|i| i.0);
+        d.see_through = self.see_through;
         d.light = [a.sin(), -a.cos()];
         d.time = self.time as f32;
         d.ppp = self.pixels_per_point;

@@ -7,6 +7,7 @@ struct Globals {
     time: f32,
     ppp: f32,           // physical pixels per point
     quality: f32,       // 0 full, 1 reduced, 2 low
+    see_through: f32,   // glass alpha over a compositor blur; 0 opaque
 };
 
 struct Mask {
